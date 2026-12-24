@@ -55,4 +55,52 @@ const signup = async (req, res) => {
     }
 };
 
-module.exports = { signup };
+const resetPassword = async (req, res) => {
+    try {
+        const { email, newPassword } = req.body;
+
+        if (!email || !newPassword) {
+            return res.status(400).json({
+                message: 'Email and new password are required'
+            });
+        }
+
+        if (newPassword.length < 6) {
+            return res.status(400).json({
+                message: 'Password must be at least 6 characters'
+            });
+        }
+
+        const userEmail = email.trim().toLowerCase();
+
+        const [user] = await db.query(
+            'SELECT * FROM users WHERE email = ?',
+            [userEmail]
+        );
+
+        if (user.length === 0) {
+            return res.status(404).json({
+                message: 'User not found'
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        await db.query(
+            'UPDATE users SET password = ? WHERE email = ?',
+            [hashedPassword, userEmail]
+        );
+
+        res.status(200).json({
+            message: 'Password reset successful!'
+        });
+
+    } catch (error) {
+        console.log(error);
+
+        res.status(500).json({
+            message: 'Something went wrong'
+        });
+    }
+};
+module.exports = { signup, resetPassword };
